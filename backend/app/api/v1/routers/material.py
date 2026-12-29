@@ -30,15 +30,17 @@ def get_material_db(folder: str = Depends(get_folder)):
 
 
 def _ai_error(error):
-    if getattr(error, "code", None) == 429:
-        return HTTPException(429, "AI rate limit reached, try again later")
-    return HTTPException(502, "The AI service failed")
-
-
-def _ai_error(error):
     print("AI error:", repr(error))  # shows the real cause in the terminal
-    if getattr(error, "code", None) == 429:
-        return HTTPException(429, "AI rate limit reached, try again later")
+    code = getattr(error, "code", None)
+    if code == 429:
+        return HTTPException(429, "AI rate limit reached, please try again shortly")
+    if code == 503:
+        return HTTPException(
+            503,
+            "Gemini is temporarily experiencing high demand. Please try again in a few seconds.",
+        )
+    if code in (401, 403):
+        return HTTPException(401, "Invalid Gemini API key. Please check your key in Settings.")
     return HTTPException(502, f"The AI service failed: {error}")
 
 

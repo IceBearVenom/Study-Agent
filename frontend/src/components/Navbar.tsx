@@ -1,18 +1,15 @@
 import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import {
-  House, LayoutTemplate, ChartColumn, Settings,
+  House, Settings,
   ChevronDown, PanelLeftClose, PanelLeftOpen, LibraryBig,
   GraduationCap, ClipboardCheck,
 } from "lucide-react";
-import { templates } from "../utils/data";
 import { useSubjects } from "../hooks/useSubjects";
 
 export default function Navbar() {
   const [collapsed, setCollapsed] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
-  const inTemplates = pathname.startsWith("/templates/");
   const inSubjects = pathname.startsWith("/subjects");
   const [subjectsOpen, setSubjectsOpen] = useState(inSubjects);
   const { subjects } = useSubjects();
@@ -26,15 +23,6 @@ export default function Navbar() {
     `block rounded-md px-3 py-2 hover:bg-slate-100 ${
       isActive ? "bg-indigo-50 text-indigo-700" : ""
     }`;
-
-  const toggleTemplates = () => {
-    if (collapsed) {
-      setCollapsed(false);
-      setMenuOpen(true);
-    } else {
-      setMenuOpen((o) => !o);
-    }
-  };
 
   const item = (to: string, label: string, Icon: typeof House) => (
     <NavLink
@@ -74,35 +62,6 @@ export default function Navbar() {
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 pb-3">
         {item("/", "Home", House)}
 
-        <button
-          onClick={toggleTemplates}
-          aria-expanded={!collapsed && menuOpen}
-          aria-label="Templates"
-          title={collapsed ? "Templates" : undefined}
-          className={link(inTemplates)}
-        >
-          <LayoutTemplate size={20} className="shrink-0" />
-          {!collapsed && (
-            <>
-              <span className="flex-1 text-left">Templates</span>
-              <ChevronDown size={16} className={menuOpen ? "rotate-180" : ""} />
-            </>
-          )}
-        </button>
-
-        {!collapsed && menuOpen && (
-          <ul className="ml-5 space-y-1 border-l border-slate-200 pl-2">
-            {templates.map((t) => (
-              <li key={t.id}>
-                <NavLink to={`/templates/${t.id}`} className={subLink}>
-                  <span className="block text-sm font-medium">{t.name}</span>
-                  <span className="block text-xs text-slate-500">{t.about}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        )}
-
         {/* Label opens the Subjects page, chevron toggles the list */}
         <div className="flex items-center gap-1">
           {item("/subjects", "Subjects", LibraryBig)}
@@ -136,7 +95,6 @@ export default function Navbar() {
         )}
 
         {item("/assignments", "Assignment Helper", ClipboardCheck)}
-        {item("/analytics", "Analytics", ChartColumn)}
         {item("/settings", "Settings", Settings)}
       </nav>
     </header>

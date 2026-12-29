@@ -334,7 +334,7 @@ const SubjectDetail = ({ id }: { id: number }) => {
               </div>
             </div>
           ) : activeTab === "chat" ? (
-            <div className="flex h-[28rem] shrink-0 flex-col rounded-xl border border-slate-200 bg-white">
+            <div className="flex h-[36rem] shrink-0 flex-col rounded-xl border border-slate-200 bg-white">
               <div className="flex-1 space-y-3 overflow-y-auto p-3">
                 {messages.length === 0 && (
                   <p className="text-xs text-slate-400">

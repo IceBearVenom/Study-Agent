@@ -1,11 +1,25 @@
+import os
 import re
+import sys
 from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.pool import NullPool
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+
+def _resolve_data_dir() -> Path:
+    env_dir = os.getenv("STUDY_AGENT_DATA_DIR")
+    if env_dir:
+        return Path(env_dir)
+    if getattr(sys, "frozen", False):
+        base = Path(os.getenv("LOCALAPPDATA") or Path.home())
+        return base / "StudyAgent" / "data"
+    return Path(__file__).resolve().parents[1] / "data"
+
+
+DATA_DIR = _resolve_data_dir()
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 SUBJECTS_DIR = DATA_DIR / "Subjects"
 SUBJECTS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -13,8 +27,16 @@ SUBJECTS_DIR.mkdir(parents=True, exist_ok=True)
 subject_engine = create_engine(f"sqlite:///{DATA_DIR / 'subject.db'}")
 SubjectSession = sessionmaker(bind=subject_engine)
 
+# user profile & app settings (sibling of subject.db)
+settings_engine = create_engine(f"sqlite:///{DATA_DIR / 'settings.db'}")
+SettingsSession = sessionmaker(bind=settings_engine)
+
 
 class SubjectModelBase(DeclarativeBase):
+    pass
+
+
+class SettingsModelBase(DeclarativeBase):
     pass
 
 
@@ -24,6 +46,7 @@ class MaterialModelBase(DeclarativeBase):
 
 def init_db():
     SubjectModelBase.metadata.create_all(subject_engine)
+    SettingsModelBase.metadata.create_all(settings_engine)
 
 
 def safe_name(name: str) -> str:

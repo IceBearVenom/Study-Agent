@@ -33,6 +33,7 @@ Study Agent/
 │   │   └── services/               # Gemini AI, RAG, question gen, PDF, assignments
 │   └── data/                       # (gitignored) Local databases & uploaded files
 │       ├── subject.db
+│       ├── settings.db             # Student profile & Gemini API key
 │       └── Subjects/<Subject>/
 │           ├── <Subject>.db
 │           ├── materials/          # Uploaded lecture PDF/DOCX/PPTX
@@ -80,38 +81,21 @@ You can run Study Agent in two ways: downloading the pre-built Windows installer
    cd backend
    ```
 
-2. Create your environment file from the example template:
-   ```bash
-   # PowerShell (Windows)
-   Copy-Item .env.example .env
-
-   # macOS / Linux
-   cp .env.example .env
-   ```
-
-3. Edit `backend/.env` and add your Gemini API key:
-   ```env
-   GEMINI_API_KEY=your_gemini_api_key_here
-   GEMINI_CHAT_MODEL=gemini-3.5-flash-lite
-   GEMINI_EMBEDDING_MODEL=gemini-embedding-2
-   ```
-   > **Security note:** Never commit `backend/.env` to Git — it is already listed in `.gitignore`.
-
-4. Install Python dependencies:
+2. Install Python dependencies:
    ```bash
    # Using uv (recommended)
    uv sync
    ```
    *(Or with standard `venv` + `pip`: `python -m venv .venv`, activate it, and run `pip install -e .`)*
 
-5. Start the FastAPI server:
+3. Start the FastAPI server:
    ```bash
-   # Using uv (loads backend/.env automatically)
-   uv run --env-file .env uvicorn app.app:app --host 127.0.0.1 --port 8000 --reload
+   # Using uv (no .env required — configure your API key directly in Settings)
+   uv run uvicorn app.app:app --host 127.0.0.1 --port 8000 --reload
    ```
-   *(Or with activated `.venv`: `uvicorn app.app:app --env-file .env --host 127.0.0.1 --port 8000 --reload`)*
+   *(Optional: if you prefer using a `.env` file instead of the in-app Settings page, copy `.env.example` to `.env`, set `GEMINI_API_KEY`, and run `uv run --env-file .env uvicorn app.app:app --host 127.0.0.1 --port 8000 --reload`. Never commit `.env`.)*
 
-   Verify it is running by visiting `http://127.0.0.1:8000/health` (or interactive API docs at `http://127.0.0.1:8000/docs`).
+   Verify it is running by visiting `http://127.0.0.1:8000/health` (or interactive API docs at `http://127.0.0.1:8000/docs`), then open **Settings** in the app to enter your profile and Gemini API key (stored locally in `backend/data/settings.db` and used with `gemini-3.5-flash-lite`).
 
 #### Step 2: Set Up and Run the Frontend
 
@@ -153,27 +137,28 @@ Open `http://localhost:5178` in your browser.
 
 ## Building Into a Standalone Desktop App (`.exe` / `.msi`)
 
-To package the frontend + Tauri wrapper into an installable desktop application:
+Study Agent packages the Python FastAPI backend as a standalone executable (`study-agent-backend.exe`) using PyInstaller and bundles it as a **Tauri sidecar** so the desktop app starts and stops the backend automatically in the background (with persistent data stored in `%LOCALAPPDATA%\com.studyagent.app\data\`).
 
-1. **Install build prerequisites**: Make sure Rust (`cargo --version`) and Tauri v2 OS dependencies (on Windows: MSVC C++ Build Tools) are installed.
-2. **Customize app metadata** in `frontend/src-tauri/tauri.conf.json`:
-   - Set `"productName"` (e.g., `"Study Agent"`), `"version"`, `"identifier"` (e.g., `"com.yourname.studyagent"`), and `app.windows[0].title`.
-   - Ensure app icons in `frontend/src-tauri/icons/` are configured (or regenerate them with `npx tauri icon path/to/icon.png`).
-3. **Verify the frontend production bundle**:
+1. **Install build prerequisites**: Make sure Python 3.12+ (`uv`), Node.js 18+, Rust (`cargo --version`), and Tauri v2 OS dependencies (on Windows: MSVC C++ Build Tools) are installed.
+2. **Build the standalone backend `.exe`** (also copies the sidecar into `frontend/src-tauri/binaries/`):
    ```bash
-   cd frontend
-   npm run build
+   cd backend
+   uv sync
+   uv run python build_exe.py
    ```
-4. **Build the desktop application & installers**:
+   This produces:
+   - `backend/dist/study-agent-backend.exe` (standalone backend executable)
+   - `frontend/src-tauri/binaries/study-agent-backend-x86_64-pc-windows-msvc.exe` (bundled by Tauri)
+3. **Build the Tauri desktop app & installers**:
    ```bash
+   cd ../frontend
+   npm install
    npm run tauri build
    ```
-5. **Locate your built `.exe` / installer**:
+4. **Locate your built desktop app & installers**:
    - **NSIS Windows Installer (`.exe`)**: `frontend/src-tauri/target/release/bundle/nsis/`
    - **Windows MSI Installer (`.msi`)**: `frontend/src-tauri/target/release/bundle/msi/`
-   - **Standalone Executable (`.exe`)**: `frontend/src-tauri/target/release/`
-
-> **Shipping with the Backend:** By default, the desktop app talks to the FastAPI backend at `http://localhost:8000`. If you want end users to install a single `.exe` without running Python separately, package the Python backend with PyInstaller (or Nuitka) into a binary and register it as a [Tauri Sidecar](https://v2.tauri.app/develop/sidecar/) in `tauri.conf.json`.
+   - **Standalone Executable (`.exe`)**: `frontend/src-tauri/target/release/Study Agent.exe` (paired with `study-agent-backend.exe` beside it)
 
 ---
 
