@@ -20,8 +20,8 @@ export default function ProgressBar({
     <div className={`w-full ${className}`}>
       {(label || showPercent) && (
         <div className="mb-1 flex justify-between text-sm">
-          <span className="font-medium text-slate-700">{label}</span>
-          {showPercent && <span className="tabular-nums text-slate-500">{rounded}%</span>}
+          <span className="font-medium text-text">{label}</span>
+          {showPercent && <span className="tabular-nums text-muted">{rounded}%</span>}
         </div>
       )}
       <div
@@ -30,10 +30,10 @@ export default function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={rounded}
-        className="h-2 overflow-hidden rounded-full bg-slate-200"
+        className="h-2 overflow-hidden rounded-full bg-primary-soft"
       >
         <div
-          className="h-full rounded-full bg-indigo-600 transition-[width] duration-300 motion-reduce:transition-none"
+          className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
           style={{ width: `${percent}%` }}
         />
       </div>

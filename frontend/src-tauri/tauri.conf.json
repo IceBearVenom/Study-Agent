@@ -1,8 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Study Agent",
+  "mainBinaryName": "Study Agent",
   "version": "0.1.0",
-  "identifier": "com.studyagent.app",
+  "identifier": "com.studyagent.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:5178",
@@ -30,7 +31,7 @@
       "binaries/study-agent-backend"
     ],
     "icon": [
-      "icons/icon.jpeg",
+      "icons/icon.png",
       "icons/icon.ico"
     ]
   }

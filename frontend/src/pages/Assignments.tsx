@@ -7,6 +7,7 @@ import {
 } from "react";
 import { Link } from "react-router";
 import {
+  CalendarClock,
   Check,
   CheckCircle2,
   ClipboardCheck,
@@ -17,6 +18,7 @@ import {
   Send,
   Trash2,
   Upload,
+  X,
   XCircle,
 } from "lucide-react";
 import PageHeader from "../components/PageHeader";
@@ -26,6 +28,7 @@ import {
   useAssignments,
   type AssignmentQuestion,
 } from "../hooks/useAssignments";
+import { getDeadlineMeta, toDateTimeLocalValue } from "../utils/deadline";
 
 type QuestionCardProps = {
   question: AssignmentQuestion;
@@ -48,30 +51,30 @@ function InteractiveQuestionCard({
     answered && draftAnswer.trim() !== (question.user_answer ?? "").trim();
 
   const statusBadge = !answered ? (
-    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+    <span className="rounded-full bg-bg px-2.5 py-0.5 text-xs font-medium text-muted ring-1 ring-border">
       Unanswered
     </span>
   ) : isCorrect ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
       <CheckCircle2 className="h-3.5 w-3.5" />
       Correct
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">
+    <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-xs font-semibold text-rose-800 dark:text-rose-300">
       <XCircle className="h-3.5 w-3.5" />
       Incorrect
     </span>
   );
 
   return (
-    <li className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+    <li className="rounded-xl border border-border bg-surface p-5 text-text shadow-2xs">
       {/* Question Header */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex h-6 min-w-7 items-center justify-center rounded-md bg-slate-900 px-2 text-xs font-semibold text-white">
+          <span className="inline-flex h-6 min-w-7 items-center justify-center rounded-md bg-primary px-2 text-xs font-semibold text-primary-foreground">
             Q{question.question_number}
           </span>
-          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+          <span className="rounded-md bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">
             {question.question_type === "multiple_choice"
               ? "Multiple Choice"
               : "Brief Description"}
@@ -90,21 +93,29 @@ function InteractiveQuestionCard({
       {question.question_type === "multiple_choice" &&
       question.options &&
       question.options.length > 0 ? (
-        <div className="space-y-2" role="radiogroup" aria-label={`Question ${question.question_number} options`}>
+        <div
+          className="space-y-2"
+          role="radiogroup"
+          aria-label={`Question ${question.question_number} options`}
+        >
           {question.options.map((opt, idx) => {
             const isSelected = draftAnswer === opt;
             const isSavedPick = answered && question.user_answer === opt;
 
             let optionStyle =
-              "border-slate-200 bg-slate-50/50 hover:border-slate-400 hover:bg-slate-50";
+              "border-border bg-bg hover:border-primary/60 hover:bg-primary-soft/40";
             if (isSelected && !answered) {
-              optionStyle = "border-slate-900 bg-slate-900/5 ring-1 ring-slate-900";
+              optionStyle =
+                "border-primary bg-primary-soft/70 ring-1 ring-primary";
             } else if (isSavedPick && isSelected && isCorrect) {
-              optionStyle = "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600";
+              optionStyle =
+                "border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500";
             } else if (isSavedPick && isSelected && !isCorrect) {
-              optionStyle = "border-rose-500 bg-rose-50 ring-1 ring-rose-500";
+              optionStyle =
+                "border-rose-500 bg-rose-500/15 ring-1 ring-rose-500";
             } else if (isSelected) {
-              optionStyle = "border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-600";
+              optionStyle =
+                "border-primary bg-primary-soft/70 ring-1 ring-primary";
             }
 
             return (
@@ -120,12 +131,12 @@ function InteractiveQuestionCard({
                 <span
                   className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
                     isSelected
-                      ? "border-slate-900 bg-slate-900"
-                      : "border-slate-400 bg-white"
+                      ? "border-primary bg-primary"
+                      : "border-muted/60 bg-surface"
                   }`}
                 >
                   {isSelected && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground" />
                   )}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -142,7 +153,7 @@ function InteractiveQuestionCard({
         <div className="space-y-1.5">
           <label
             htmlFor={`answer-q-${question.id}`}
-            className="block text-xs font-medium text-slate-600"
+            className="block text-xs font-medium text-muted"
           >
             Your Answer
           </label>
@@ -153,14 +164,14 @@ function InteractiveQuestionCard({
             disabled={isChecking}
             onChange={(e) => onChangeAnswer(e.target.value)}
             placeholder="Type your answer, calculation steps, or brief explanation here..."
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-600 focus:outline-none disabled:bg-slate-50"
+            className="w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-sm text-text placeholder:text-muted/70 focus:border-primary focus:outline-none disabled:opacity-60"
           />
         </div>
       )}
 
       {/* Submit / Check Button */}
       <div className="mt-3 flex items-center justify-between gap-3">
-        <span className="text-xs text-slate-400">
+        <span className="text-xs text-muted">
           {hasChangedSinceCheck
             ? "Answer updated — click Re-check to evaluate"
             : answered
@@ -171,7 +182,7 @@ function InteractiveQuestionCard({
           type="button"
           disabled={isChecking || !draftAnswer.trim()}
           onClick={onCheckAnswer}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isChecking ? (
             <>
@@ -192,31 +203,33 @@ function InteractiveQuestionCard({
         <div
           className={`mt-4 rounded-xl border p-4 ${
             isCorrect
-              ? "border-emerald-200 bg-emerald-50/70"
-              : "border-rose-200 bg-rose-50/70"
+              ? "border-emerald-500/30 bg-emerald-500/10"
+              : "border-rose-500/30 bg-rose-500/10"
           }`}
         >
           <div
             className={`mb-2 flex items-center gap-2 text-sm font-semibold ${
-              isCorrect ? "text-emerald-900" : "text-rose-900"
+              isCorrect
+                ? "text-emerald-800 dark:text-emerald-300"
+                : "text-rose-800 dark:text-rose-300"
             }`}
           >
             {isCorrect ? (
               <>
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 Great job! Your answer is correct.
               </>
             ) : (
               <>
-                <XCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                <XCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
                 Not quite right — review the explanation below.
               </>
             )}
           </div>
 
           {question.correct_answer && (
-            <div className="mb-2.5 rounded-lg bg-white/80 px-3 py-2 text-sm text-slate-900">
-              <span className="mb-0.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <div className="mb-2.5 rounded-lg border border-border bg-surface/90 px-3 py-2 text-sm text-text">
+              <span className="mb-0.5 block text-xs font-semibold uppercase tracking-wide text-muted">
                 {isCorrect ? "Verified Answer" : "Correct Answer"}
               </span>
               <MarkdownBlock
@@ -227,8 +240,8 @@ function InteractiveQuestionCard({
           )}
 
           {question.explanation && (
-            <div className="text-sm text-slate-800">
-              <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <div className="text-sm text-text">
+              <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted">
                 Explanation
               </span>
               <MarkdownBlock
@@ -247,8 +260,13 @@ export default function Assignments() {
   const { subjects, error: subjectsError } = useSubjects();
   const [selectedSubjectId, setSelectedSubjectId] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [uploadDeadline, setUploadDeadline] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
+  const [editingListDeadlineId, setEditingListDeadlineId] = useState<number | null>(null);
+  const [draftListDeadline, setDraftListDeadline] = useState("");
+  const [isEditingDeadline, setIsEditingDeadline] = useState(false);
+  const [draftDeadline, setDraftDeadline] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Auto-select the first subject when subjects finish loading
@@ -280,14 +298,20 @@ export default function Assignments() {
     setDraftAnswer,
     checkAnswer,
     renameAssignment,
+    updateDeadline,
     deleteAssignment,
     resetAssignment,
   } = useAssignments(selectedSubjectId);
 
   const activeSubject = subjects.find((s) => s.id === selectedSubjectId) ?? null;
 
+  useEffect(() => {
+    setIsEditingDeadline(false);
+    setDraftDeadline(toDateTimeLocalValue(activeAssignment?.deadline));
+  }, [activeAssignment?.id, activeAssignment?.deadline]);
+
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    uploadFiles(e.target.files);
+    uploadFiles(e.target.files, uploadDeadline || null);
     e.target.value = "";
   };
 
@@ -306,8 +330,23 @@ export default function Assignments() {
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
-    uploadFiles(e.dataTransfer.files);
+    uploadFiles(e.dataTransfer.files, uploadDeadline || null);
   };
+
+  const handleSaveDeadline = async () => {
+    if (!activeAssignment) return;
+    await updateDeadline(activeAssignment.id, draftDeadline || null);
+    setIsEditingDeadline(false);
+  };
+
+  const activeCompleted =
+    !!activeAssignment &&
+    activeAssignment.total_questions > 0 &&
+    activeAssignment.answered_count >= activeAssignment.total_questions;
+  const activeDeadlineMeta = getDeadlineMeta(
+    activeAssignment?.deadline,
+    activeCompleted
+  );
 
   const commitRename = (assignmentId: number) => {
     const trimmed = draftTitle.trim();
@@ -323,19 +362,19 @@ export default function Assignments() {
       <PageHeader title="Assignment Helper" />
 
       {(subjectsError || error) && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p className="rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
           {subjectsError || error}
         </p>
       )}
 
       {/* Subject selector bar (from DB) */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="rounded-xl border border-border bg-surface p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-text">
               Select Subject
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted">
               Assignments are saved under each subject and graded using its
               uploaded study materials.
             </p>
@@ -343,7 +382,7 @@ export default function Assignments() {
           {activeSubject && (
             <Link
               to={`/subjects/${activeSubject.id}`}
-              className="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+              className="text-xs font-medium text-primary hover:underline"
             >
               View {activeSubject.name} materials &rarr;
             </Link>
@@ -351,11 +390,11 @@ export default function Assignments() {
         </div>
 
         {subjects.length === 0 ? (
-          <div className="mt-3 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-500">
+          <div className="mt-3 rounded-lg border border-border bg-bg px-4 py-3 text-sm text-muted">
             No subjects found in the database yet.{" "}
             <Link
               to="/subjects"
-              className="font-medium text-indigo-600 underline"
+              className="font-medium text-primary underline"
             >
               Create a subject first
             </Link>
@@ -372,14 +411,14 @@ export default function Assignments() {
                   onClick={() => setSelectedSubjectId(subject.id)}
                   className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm font-medium transition ${
                     active
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-bg text-text hover:border-primary/60 hover:bg-primary-soft/40"
                   }`}
                 >
                   {subject.name}
                   <span
                     className={`ml-1.5 text-xs ${
-                      active ? "text-slate-300" : "text-slate-400"
+                      active ? "opacity-80" : "text-muted"
                     }`}
                   >
                     ({subject.credit} cr)
@@ -397,20 +436,20 @@ export default function Assignments() {
           {/* Left Column: Interactive Questions */}
           <div className="min-w-0 flex-2 space-y-4">
             {isLoadingDetail ? (
-              <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-20 text-sm text-slate-500">
-                <Loader2 className="h-5 w-5 animate-spin" />
+              <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface py-20 text-sm text-muted">
+                <Loader2 className="h-5 w-5 animate-spin text-primary" />
                 Loading assignment...
               </div>
             ) : !activeAssignment ? (
-              <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-6 py-20 text-center">
-                <ClipboardCheck className="h-8 w-8 text-slate-300" />
+              <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-surface px-6 py-20 text-center">
+                <ClipboardCheck className="h-8 w-8 text-muted/60" />
                 <div className="space-y-1">
-                  <p className="text-sm font-medium text-slate-700">
+                  <p className="text-sm font-medium text-text">
                     {isUploading
                       ? "Parsing your assignment into interactive questions..."
                       : "No assignment selected"}
                   </p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-muted">
                     Upload a PDF, DOCX, or PPTX assignment on the right to
                     practice interactively and get instant AI explanations.
                   </p>
@@ -419,23 +458,95 @@ export default function Assignments() {
             ) : (
               <>
                 {/* Active Assignment Header & Score Summary */}
-                <div className="rounded-xl border border-slate-200 bg-white p-5">
+                <div className="rounded-xl border border-border bg-surface p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-lg font-bold text-slate-950">
+                      <h3 className="truncate text-lg font-bold text-text">
                         {activeAssignment.name}
                       </h3>
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-medium text-slate-700">
+                        <span className="rounded-full bg-bg px-2.5 py-0.5 font-medium text-muted ring-1 ring-border">
                           {activeAssignment.total_questions} questions
                         </span>
-                        <span className="rounded-full bg-blue-50 px-2.5 py-0.5 font-medium text-blue-700">
+                        <span className="rounded-full bg-primary-soft px-2.5 py-0.5 font-medium text-primary">
                           {activeAssignment.answered_count} /{" "}
                           {activeAssignment.total_questions} checked
                         </span>
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700">
+                        <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-800 dark:text-emerald-300">
                           {activeAssignment.correct_count} correct
                         </span>
+                        {activeDeadlineMeta.urgency !== "none" && (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold ${
+                              activeDeadlineMeta.urgency === "overdue"
+                                ? "bg-rose-500/15 text-rose-800 dark:text-rose-300"
+                                : activeDeadlineMeta.urgency === "soon"
+                                  ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                  : "bg-primary-soft text-primary"
+                            }`}
+                          >
+                            <CalendarClock className="h-3.5 w-3.5" />
+                            {activeDeadlineMeta.shortLabel}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Inline deadline editor */}
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {isEditingDeadline ? (
+                          <>
+                            <input
+                              type="datetime-local"
+                              value={draftDeadline}
+                              onChange={(e) => setDraftDeadline(e.target.value)}
+                              className="rounded-md border border-border bg-bg px-2.5 py-1 text-xs text-text focus:border-primary focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleSaveDeadline}
+                              className="cursor-pointer rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
+                            >
+                              Save
+                            </button>
+                            {activeAssignment.deadline && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await updateDeadline(activeAssignment.id, null);
+                                  setDraftDeadline("");
+                                  setIsEditingDeadline(false);
+                                }}
+                                className="cursor-pointer rounded-md border border-border bg-bg px-2.5 py-1 text-xs font-medium text-muted hover:text-text"
+                              >
+                                Clear
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDraftDeadline(
+                                  toDateTimeLocalValue(activeAssignment.deadline)
+                                );
+                                setIsEditingDeadline(false);
+                              }}
+                              aria-label="Cancel deadline edit"
+                              className="cursor-pointer rounded-md p-1 text-muted hover:text-text"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setIsEditingDeadline(true)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-bg px-3 py-1.5 text-xs font-medium text-text transition hover:border-primary/60 hover:bg-primary-soft/40"
+                          >
+                            <CalendarClock className="h-3.5 w-3.5 text-primary" />
+                            {activeAssignment.deadline
+                              ? `Edit Deadline (${activeDeadlineMeta.formattedDate})`
+                              : "Set Deadline"}
+                          </button>
+                        )}
                       </div>
                     </div>
 
@@ -444,7 +555,7 @@ export default function Assignments() {
                         type="button"
                         disabled={isResetting}
                         onClick={resetAssignment}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-bg px-3 py-1.5 text-xs font-medium text-text hover:border-primary/50 hover:bg-primary-soft/40 disabled:opacity-50"
                       >
                         {isResetting ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -477,10 +588,39 @@ export default function Assignments() {
           {/* Right Column: Upload & Saved Assignments */}
           <div className="flex min-w-0 flex-1 flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto">
             {/* Upload Dropzone */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <h3 className="mb-2 text-sm font-semibold text-slate-900">
+            <div className="rounded-xl border border-border bg-surface p-4 space-y-3">
+              <h3 className="text-sm font-semibold text-text">
                 Upload Assignment
               </h3>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="upload-assignment-deadline"
+                    className="flex items-center gap-1.5 text-xs font-medium text-text"
+                  >
+                    <CalendarClock className="h-3.5 w-3.5 text-primary" />
+                    Deadline <span className="font-normal text-muted">(optional)</span>
+                  </label>
+                  {uploadDeadline && (
+                    <button
+                      type="button"
+                      onClick={() => setUploadDeadline("")}
+                      className="cursor-pointer text-[11px] text-muted hover:text-text"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="upload-assignment-deadline"
+                  type="datetime-local"
+                  value={uploadDeadline}
+                  onChange={(e) => setUploadDeadline(e.target.value)}
+                  className="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-text focus:border-primary focus:outline-none"
+                />
+              </div>
+
               <input
                 ref={fileInputRef}
                 type="file"
@@ -506,23 +646,23 @@ export default function Assignments() {
                 onDrop={handleDrop}
                 className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-5 text-center transition ${
                   isUploading
-                    ? "cursor-wait border-indigo-300 bg-indigo-50/50"
+                    ? "cursor-wait border-primary bg-primary-soft/60"
                     : isDragging
-                      ? "border-slate-900 bg-slate-100"
-                      : "border-slate-300 hover:border-slate-400 hover:bg-slate-50"
+                      ? "border-primary bg-primary-soft/60"
+                      : "border-border bg-bg hover:border-primary/60 hover:bg-primary-soft/30"
                 }`}
               >
                 {isUploading ? (
                   <>
-                    <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
-                    <p className="text-xs font-medium text-indigo-900">
+                    <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                    <p className="text-xs font-medium text-text">
                       Extracting interactive questions...
                     </p>
                   </>
                 ) : (
                   <>
-                    <Upload className="h-5 w-5 text-slate-500" />
-                    <p className="text-xs font-medium text-slate-700">
+                    <Upload className="h-5 w-5 text-primary" />
+                    <p className="text-xs font-medium text-text">
                       Drop PDF, DOCX, or PPTX assignment here or click to upload
                     </p>
                   </>
@@ -531,103 +671,184 @@ export default function Assignments() {
             </div>
 
             {/* Saved Assignments List */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="rounded-xl border border-border bg-surface p-4">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-900">
+                <h3 className="text-sm font-semibold text-text">
                   Saved Assignments ({assignments.length})
                 </h3>
               </div>
 
               {isLoadingList ? (
-                <p className="py-4 text-center text-xs text-slate-400">
+                <p className="py-4 text-center text-xs text-muted">
                   Loading...
                 </p>
               ) : assignments.length === 0 ? (
-                <p className="py-4 text-center text-xs text-slate-400">
+                <p className="py-4 text-center text-xs text-muted">
                   No assignments saved for {activeSubject?.name} yet.
                 </p>
               ) : (
                 <ul className="space-y-2">
                   {assignments.map((item) => {
                     const isActive = activeAssignment?.id === item.id;
+                    const isEditingItemDeadline = editingListDeadlineId === item.id;
                     return (
                       <li
                         key={item.id}
-                        className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 transition ${
+                        className={`rounded-lg border px-3 py-2.5 transition ${
                           isActive
-                            ? "border-slate-900 bg-slate-50"
-                            : "border-slate-200 bg-white hover:bg-slate-50/70"
+                            ? "border-primary bg-primary-soft/50"
+                            : "border-border bg-bg hover:border-primary/40"
                         }`}
                       >
-                        <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                          <FileText className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-                          {editingId === item.id ? (
-                            <input
-                              type="text"
-                              value={draftTitle}
-                              autoFocus
-                              onChange={(e) => setDraftTitle(e.target.value)}
-                              onBlur={() => commitRename(item.id)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") commitRename(item.id);
-                                if (e.key === "Escape") {
-                                  setEditingId(null);
-                                  setDraftTitle("");
-                                }
-                              }}
-                              className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-0.5 text-sm text-slate-900 focus:border-slate-500 focus:outline-none"
-                            />
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => selectAssignment(item.id)}
-                              className="min-w-0 flex-1 cursor-pointer text-left"
-                            >
-                              <span className="block truncate text-sm font-medium text-slate-800">
-                                {item.name}
-                              </span>
-                              <span className="block text-[11px] text-slate-500">
-                                {item.total_questions} Q &middot;{" "}
-                                {item.correct_count}/{item.total_questions}{" "}
-                                correct
-                              </span>
-                            </button>
-                          )}
-                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                            <FileText className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                            {editingId === item.id ? (
+                              <input
+                                type="text"
+                                value={draftTitle}
+                                autoFocus
+                                onChange={(e) => setDraftTitle(e.target.value)}
+                                onBlur={() => commitRename(item.id)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") commitRename(item.id);
+                                  if (e.key === "Escape") {
+                                    setEditingId(null);
+                                    setDraftTitle("");
+                                  }
+                                }}
+                                className="min-w-0 flex-1 rounded border border-border bg-surface px-2 py-0.5 text-sm text-text focus:border-primary focus:outline-none"
+                              />
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => selectAssignment(item.id)}
+                                className="min-w-0 flex-1 cursor-pointer text-left"
+                              >
+                                <span className="block truncate text-sm font-medium text-text">
+                                  {item.name}
+                                </span>
+                                <span className="block text-[11px] text-muted">
+                                  {item.total_questions} Q &middot;{" "}
+                                  {item.correct_count}/{item.total_questions}{" "}
+                                  correct
+                                </span>
+                                {item.deadline && (() => {
+                                  const done =
+                                    item.total_questions > 0 &&
+                                    item.answered_count >= item.total_questions;
+                                  const meta = getDeadlineMeta(item.deadline, done);
+                                  return (
+                                    <span
+                                      className={`mt-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                        meta.urgency === "overdue"
+                                          ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                                          : meta.urgency === "soon"
+                                            ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                            : "bg-primary-soft text-primary"
+                                      }`}
+                                    >
+                                      <CalendarClock className="h-3 w-3" />
+                                      {meta.shortLabel}
+                                    </span>
+                                  );
+                                })()}
+                              </button>
+                            )}
+                          </div>
 
-                        <div className="flex shrink-0 items-center gap-1">
-                          {editingId === item.id ? (
-                            <button
-                              type="button"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => commitRename(item.id)}
-                              aria-label="Save assignment name"
-                              className="cursor-pointer rounded p-1 text-emerald-600 hover:bg-emerald-50"
-                            >
-                              <Check className="h-4 w-4" />
-                            </button>
-                          ) : (
+                          <div className="flex shrink-0 items-center gap-1">
                             <button
                               type="button"
                               onClick={() => {
-                                setEditingId(item.id);
-                                setDraftTitle(item.name);
+                                if (isEditingItemDeadline) {
+                                  setEditingListDeadlineId(null);
+                                } else {
+                                  setEditingListDeadlineId(item.id);
+                                  setDraftListDeadline(
+                                    toDateTimeLocalValue(item.deadline)
+                                  );
+                                }
                               }}
-                              aria-label="Rename assignment"
-                              className="cursor-pointer rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                              aria-label="Set or edit deadline"
+                              title="Set or edit deadline"
+                              className={`cursor-pointer rounded p-1 transition ${
+                                isEditingItemDeadline || item.deadline
+                                  ? "text-primary hover:bg-primary-soft"
+                                  : "text-muted hover:bg-primary-soft hover:text-text"
+                              }`}
                             >
-                              <Pencil className="h-4 w-4" />
+                              <CalendarClock className="h-4 w-4" />
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => deleteAssignment(item.id)}
-                            aria-label="Delete assignment"
-                            className="cursor-pointer rounded p-1 text-slate-500 hover:bg-red-50 hover:text-red-600"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                            {editingId === item.id ? (
+                              <button
+                                type="button"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => commitRename(item.id)}
+                                aria-label="Save assignment name"
+                                className="cursor-pointer rounded p-1 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
+                              >
+                                <Check className="h-4 w-4" />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingId(item.id);
+                                  setDraftTitle(item.name);
+                                }}
+                                aria-label="Rename assignment"
+                                className="cursor-pointer rounded p-1 text-muted hover:bg-primary-soft hover:text-text"
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => deleteAssignment(item.id)}
+                              aria-label="Delete assignment"
+                              className="cursor-pointer rounded p-1 text-muted hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
+
+                        {isEditingItemDeadline && (
+                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-border pt-2.5">
+                            <input
+                              type="datetime-local"
+                              value={draftListDeadline}
+                              onChange={(e) => setDraftListDeadline(e.target.value)}
+                              className="min-w-0 flex-1 rounded-md border border-border bg-surface px-2 py-1 text-xs text-text focus:border-primary focus:outline-none dark:[&::-webkit-calendar-picker-indicator]:invert"
+                            />
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await updateDeadline(
+                                  item.id,
+                                  draftListDeadline || null
+                                );
+                                setEditingListDeadlineId(null);
+                              }}
+                              className="cursor-pointer rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
+                            >
+                              Save
+                            </button>
+                            {item.deadline && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await updateDeadline(item.id, null);
+                                  setEditingListDeadlineId(null);
+                                }}
+                                className="cursor-pointer rounded-md border border-border bg-surface px-2 py-1 text-xs text-muted hover:text-text"
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </li>
                     );
                   })}

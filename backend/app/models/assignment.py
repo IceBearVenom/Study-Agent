@@ -12,6 +12,7 @@ class Assignment(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str]
     filename: Mapped[str | None]  # stored inside data/Subjects/<folder>/assignments/
+    deadline: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     questions: Mapped[list["AssignmentQuestion"]] = relationship(
         cascade="all, delete-orphan",

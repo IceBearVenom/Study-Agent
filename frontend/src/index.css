@@ -1,9 +1,124 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+@custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
+
+/* Default theme: Sage & Warm Stone (Light) */
+:root,
+:root[data-theme="sage_warm_stone"][data-mode="light"] {
+  --theme-bg: #F6F5F0;
+  --theme-surface: #FFFFFF;
+  --theme-border: #E3E0D8;
+  --theme-text: #232623;
+  --theme-muted: #636963;
+  --theme-accent: #6F927D;
+  --theme-accent-soft: #E6EFE9;
+  --theme-primary-fg: #FFFFFF;
+}
+
+:root[data-theme="sage_warm_stone"][data-mode="dark"] {
+  --theme-bg: #161816;
+  --theme-surface: #1F2320;
+  --theme-border: #2F3530;
+  --theme-text: #E7EAE6;
+  --theme-muted: #9CA49E;
+  --theme-accent: #84A892;
+  --theme-accent-soft: #26352C;
+  --theme-primary-fg: #141714;
+}
+
+/* Dusty Slate & Oat */
+:root[data-theme="dusty_slate_oat"][data-mode="light"] {
+  --theme-bg: #F4F5F8;
+  --theme-surface: #FCFDFE;
+  --theme-border: #DFE3EC;
+  --theme-text: #1E2430;
+  --theme-muted: #5E6778;
+  --theme-accent: #6E85A8;
+  --theme-accent-soft: #E7ECF4;
+  --theme-primary-fg: #FFFFFF;
+}
+
+:root[data-theme="dusty_slate_oat"][data-mode="dark"] {
+  --theme-bg: #14171D;
+  --theme-surface: #1C2029;
+  --theme-border: #2C323F;
+  --theme-text: #E5E9F0;
+  --theme-muted: #98A2B3;
+  --theme-accent: #879EC2;
+  --theme-accent-soft: #252E3D;
+  --theme-primary-fg: #14171D;
+}
+
+/* Terracotta & Linen */
+:root[data-theme="terracotta_linen"][data-mode="light"] {
+  --theme-bg: #F8F4F1;
+  --theme-surface: #FFFDFB;
+  --theme-border: #E7DDD6;
+  --theme-text: #2B2320;
+  --theme-muted: #6E605B;
+  --theme-accent: #B57B68;
+  --theme-accent-soft: #F4E8E3;
+  --theme-primary-fg: #FFFFFF;
+}
+
+:root[data-theme="terracotta_linen"][data-mode="dark"] {
+  --theme-bg: #191514;
+  --theme-surface: #231E1C;
+  --theme-border: #362F2C;
+  --theme-text: #EDE6E2;
+  --theme-muted: #A99B95;
+  --theme-accent: #C7907E;
+  --theme-accent-soft: #362723;
+  --theme-primary-fg: #191514;
+}
+
+/* Botanical Meadow & Mist */
+:root[data-theme="botanical_meadow_mist"][data-mode="light"] {
+  --theme-bg: #F5F7F3;
+  --theme-surface: #FFFFFF;
+  --theme-border: #DCE4D7;
+  --theme-text: #1F2821;
+  --theme-muted: #5B6B5E;
+  --theme-accent: #7E9E75;
+  --theme-accent-soft: #E8F0E5;
+  --theme-primary-fg: #FFFFFF;
+}
+
+:root[data-theme="botanical_meadow_mist"][data-mode="dark"] {
+  --theme-bg: #151916;
+  --theme-surface: #1D231E;
+  --theme-border: #2E382F;
+  --theme-text: #E4ECE4;
+  --theme-muted: #96A899;
+  --theme-accent: #92B389;
+  --theme-accent-soft: #253326;
+  --theme-primary-fg: #151916;
+}
+
+/*
+ * Tailwind v4 semantic color utilities:
+ *   bg-bg, bg-surface, border-border, text-text, text-muted
+ *   bg-primary, text-primary, border-primary, ring-primary, bg-primary-soft, text-primary-foreground
+ *   bg-accent, text-accent, border-accent, bg-accent-soft
+ */
+@theme inline {
+  --color-bg: var(--theme-bg);
+  --color-surface: var(--theme-surface);
+  --color-border: var(--theme-border);
+  --color-text: var(--theme-text);
+  --color-muted: var(--theme-muted);
+  --color-accent: var(--theme-accent);
+  --color-accent-soft: var(--theme-accent-soft);
+
+  --color-primary: var(--theme-accent);
+  --color-primary-soft: var(--theme-accent-soft);
+  --color-primary-foreground: var(--theme-primary-fg);
+  --color-primary-fg: var(--theme-primary-fg);
+}
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-bg text-text antialiased transition-colors duration-200;
 }
 
 /* Clean Minimal Scrollbar */
@@ -17,10 +132,32 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: gray;
+  background: var(--theme-border);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: white;
+  background: var(--theme-muted);
+}
+
+@keyframes subject-marquee {
+  0%, 18% {
+    transform: translateX(0);
+  }
+  72%, 90% {
+    transform: translateX(var(--marquee-offset, 0px));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.animate-subject-marquee {
+  animation: subject-marquee var(--marquee-duration, 6s) ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-subject-marquee {
+    animation: none;
+  }
 }

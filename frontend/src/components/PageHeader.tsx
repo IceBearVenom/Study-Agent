@@ -32,14 +32,14 @@ const PageHeader = ({
         <button
           type="button"
           onClick={handleBack}
-          className="inline-flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="inline-flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-muted hover:text-text"
         >
           <ArrowLeft className="h-4 w-4" />
           Back
         </button>
       )}
-      <h1 className="text-3xl font-bold">{title}</h1>
-      {subtitle && <h2 className="text-slate-600">{subtitle}</h2>}
+      <h1 className="text-3xl font-bold text-text">{title}</h1>
+      {subtitle && <h2 className="text-muted">{subtitle}</h2>}
     </div>
   );
 };

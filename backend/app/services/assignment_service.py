@@ -77,6 +77,7 @@ def to_summary_response(assignment: Assignment) -> AssignmentSummaryResponse:
         id=assignment.id,
         name=assignment.name,
         filename=assignment.filename,
+        deadline=assignment.deadline,
         created_at=assignment.created_at,
         total_questions=len(questions),
         answered_count=answered,
@@ -108,7 +109,13 @@ Rules:
 6. Return valid JSON matching the required schema, numbered sequentially starting at 1."""
 
 
-def add_assignment(db: Session, subject: Subject, name: str, path: str) -> Assignment:
+def add_assignment(
+    db: Session,
+    subject: Subject,
+    name: str,
+    path: str,
+    deadline: datetime | None = None,
+) -> Assignment:
     """Extract interactive questions from an uploaded assignment file and persist in subject DB."""
     pages = extract_pages(path)
     page_blocks = []
@@ -155,7 +162,7 @@ def add_assignment(db: Session, subject: Subject, name: str, path: str) -> Assig
     if not extracted_questions:
         raise ValueError("Could not detect any questions in the uploaded assignment file")
 
-    assignment = Assignment(name=name, questions=extracted_questions)
+    assignment = Assignment(name=name, deadline=deadline, questions=extracted_questions)
     db.add(assignment)
     db.commit()
     db.refresh(assignment)

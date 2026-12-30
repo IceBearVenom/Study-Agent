@@ -1,8 +1,9 @@
 import shutil
 import tempfile
+from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Body, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from google.genai import errors
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -15,6 +16,7 @@ from app.schemas.assignment import (
     AssignmentDetailResponse,
     AssignmentQuestionResponse,
     AssignmentSummaryResponse,
+    AssignmentUpdateRequest,
 )
 from app.services import assignment_service
 
@@ -65,6 +67,15 @@ def _load_assignment(db: Session, assignment_id: int) -> Assignment:
     return assignment
 
 
+def _parse_deadline(raw: str | None) -> datetime | None:
+    if not raw or not raw.strip():
+        return None
+    try:
+        return datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+    except ValueError:
+        raise HTTPException(422, "Invalid deadline format; use ISO datetime (e.g. 2026-12-31T23:59)")
+
+
 @router.post(
     "",
     response_model=AssignmentDetailResponse,
@@ -72,6 +83,7 @@ def _load_assignment(db: Session, assignment_id: int) -> Assignment:
 )
 def upload_assignment(
     file: UploadFile = File(...),
+    deadline: str | None = Form(None),
     subject: Subject = Depends(get_subject),
     db: Session = Depends(get_subject_db),
 ):
@@ -82,6 +94,7 @@ def upload_assignment(
         raise HTTPException(415, "Only PDF, DOCX and PPTX files are supported")
     if file.size and file.size > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "File is larger than 20 MB")
+    parsed_deadline = _parse_deadline(deadline)
 
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / f"upload{suffix}"
@@ -91,7 +104,9 @@ def upload_assignment(
             raise HTTPException(413, "File is larger than 20 MB")
 
         try:
-            assignment = assignment_service.add_assignment(db, subject, name, str(path))
+            assignment = assignment_service.add_assignment(
+                db, subject, name, str(path), deadline=parsed_deadline
+            )
         except (errors.APIError, RuntimeError) as error:
             raise _ai_error(error)
         except Exception as error:
@@ -125,13 +140,19 @@ def get_assignment(assignment_id: int, db: Session = Depends(get_subject_db)):
 
 
 @router.patch("/{assignment_id}", response_model=AssignmentSummaryResponse)
-def rename_assignment(
+def update_assignment(
     assignment_id: int,
-    name: str = Body(..., embed=True, min_length=1, max_length=255),
+    payload: AssignmentUpdateRequest,
     db: Session = Depends(get_subject_db),
 ):
     assignment = _load_assignment(db, assignment_id)
-    assignment.name = name.strip()
+    if "name" in payload.model_fields_set and payload.name is not None:
+        cleaned = payload.name.strip()
+        if not cleaned:
+            raise HTTPException(422, "Assignment name cannot be empty")
+        assignment.name = cleaned
+    if "deadline" in payload.model_fields_set:
+        assignment.deadline = payload.deadline
     db.commit()
     db.refresh(assignment)
     return assignment_service.to_summary_response(assignment)

@@ -19,6 +19,7 @@ export type AssignmentSummary = {
   id: number;
   name: string;
   filename: string | null;
+  deadline: string | null;
   created_at: string;
   total_questions: number;
   answered_count: number;
@@ -47,6 +48,7 @@ const summarizeDetail = (detail: AssignmentDetail): AssignmentSummary => {
     id: detail.id,
     name: detail.name,
     filename: detail.filename,
+    deadline: detail.deadline,
     created_at: detail.created_at,
     total_questions: detail.questions.length,
     answered_count: answered,
@@ -125,7 +127,7 @@ export const useAssignments = (subjectId: number | null) => {
     loadDetail(subjectId, assignmentId);
   };
 
-  const uploadFiles = async (fileList: FileList | null) => {
+  const uploadFiles = async (fileList: FileList | null, deadline?: string | null) => {
     if (subjectId === null || isUploading) return;
     const files = Array.from(fileList ?? []).filter((f) =>
       /\.(pdf|docx|pptx)$/i.test(f.name)
@@ -138,6 +140,9 @@ export const useAssignments = (subjectId: number | null) => {
       for (const file of files) {
         const body = new FormData();
         body.append("file", file);
+        if (deadline && deadline.trim()) {
+          body.append("deadline", deadline.trim());
+        }
         const created = await api<AssignmentDetail>(
           `/subjects/${subjectId}/assignments`,
           { method: "POST", body }
@@ -225,6 +230,29 @@ export const useAssignments = (subjectId: number | null) => {
     }
   };
 
+  const updateDeadline = async (assignmentId: number, deadline: string | null) => {
+    if (subjectId === null) return;
+    setError(null);
+    try {
+      const updated = await api<AssignmentSummary>(
+        `/subjects/${subjectId}/assignments/${assignmentId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deadline: deadline && deadline.trim() ? deadline.trim() : null }),
+        }
+      );
+      setAssignments((prev) =>
+        prev.map((a) => (a.id === assignmentId ? updated : a))
+      );
+      setActiveAssignment((prev) =>
+        prev && prev.id === assignmentId ? { ...prev, deadline: updated.deadline } : prev
+      );
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
   const deleteAssignment = async (assignmentId: number) => {
     if (subjectId === null) return;
     setError(null);
@@ -284,6 +312,7 @@ export const useAssignments = (subjectId: number | null) => {
     setDraftAnswer,
     checkAnswer,
     renameAssignment,
+    updateDeadline,
     deleteAssignment,
     resetAssignment,
   };

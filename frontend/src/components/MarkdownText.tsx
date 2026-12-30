@@ -18,7 +18,7 @@ const normalizeMath = (text: string) =>
         .join("");
 
 export const MarkdownText = ({ children }: { children: string }) => (
-    <div className="prose prose-sm prose-slate max-w-none wrap-break-word prose-pre:overflow-x-auto [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden">
+    <div className="prose prose-sm max-w-none wrap-break-word text-text dark:prose-invert prose-pre:overflow-x-auto [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden">
         <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[rehypeKatex]}

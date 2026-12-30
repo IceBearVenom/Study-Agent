@@ -23,6 +23,7 @@ class AssignmentSummaryResponse(BaseModel):
     id: int
     name: str
     filename: str | None = None
+    deadline: datetime | None = None
     created_at: datetime
     total_questions: int
     answered_count: int
@@ -31,6 +32,11 @@ class AssignmentSummaryResponse(BaseModel):
 
 class AssignmentDetailResponse(AssignmentSummaryResponse):
     questions: list[AssignmentQuestionResponse]
+
+
+class AssignmentUpdateRequest(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=255)
+    deadline: datetime | None = None
 
 
 class AnswerSubmitRequest(BaseModel):

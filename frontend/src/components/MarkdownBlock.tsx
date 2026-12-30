@@ -19,7 +19,7 @@ export function MarkdownBlock({
 
     return (
         <div
-            className={`rounded-xl border border-slate-200/80 bg-slate-50/60 p-5 text-[15px] leading-7 text-slate-800 select-text ${className}`}
+            className={`rounded-xl border border-border bg-bg/70 p-5 text-[15px] leading-7 text-text select-text ${className}`}
         >
             <Markdown
                 remarkPlugins={[remarkGfm, remarkMath]}
@@ -28,37 +28,37 @@ export function MarkdownBlock({
                 ]}
                 components={{
                     h1: ({ children }) => (
-                        <h1 className="mt-1 mb-3 border-b border-slate-200 pb-2 text-2xl font-bold tracking-tight text-slate-950 first:mt-0">
+                        <h1 className="mt-1 mb-3 border-b border-border pb-2 text-2xl font-bold tracking-tight text-text first:mt-0">
                             {children}
                         </h1>
                     ),
 
                     h2: ({ children }) => (
-                        <h2 className="mt-6 mb-2 text-xl font-semibold tracking-tight text-slate-900 first:mt-0">
+                        <h2 className="mt-6 mb-2 text-xl font-semibold tracking-tight text-text first:mt-0">
                             {children}
                         </h2>
                     ),
 
                     h3: ({ children }) => (
-                        <h3 className="mt-5 mb-1.5 text-lg font-semibold text-slate-900 first:mt-0">
+                        <h3 className="mt-5 mb-1.5 text-lg font-semibold text-text first:mt-0">
                             {children}
                         </h3>
                     ),
 
                     h4: ({ children }) => (
-                        <h4 className="mt-4 mb-1 text-base font-semibold text-slate-900 first:mt-0">
+                        <h4 className="mt-4 mb-1 text-base font-semibold text-text first:mt-0">
                             {children}
                         </h4>
                     ),
 
                     h5: ({ children }) => (
-                        <h5 className="mt-4 mb-1 text-sm font-semibold tracking-wide text-slate-800 first:mt-0">
+                        <h5 className="mt-4 mb-1 text-sm font-semibold tracking-wide text-text first:mt-0">
                             {children}
                         </h5>
                     ),
 
                     h6: ({ children }) => (
-                        <h6 className="mt-3 mb-1 text-xs font-semibold tracking-wider text-slate-500 uppercase first:mt-0">
+                        <h6 className="mt-3 mb-1 text-xs font-semibold tracking-wider text-muted uppercase first:mt-0">
                             {children}
                         </h6>
                     ),
@@ -84,13 +84,13 @@ export function MarkdownBlock({
                     ),
 
                     blockquote: ({ children }) => (
-                        <blockquote className="my-4 border-l-4 border-slate-300 pl-4 italic text-slate-600">
+                        <blockquote className="my-4 border-l-4 border-primary/50 pl-4 italic text-muted">
                             {children}
                         </blockquote>
                     ),
 
                     table: ({ children }) => (
-                        <div className="my-4 overflow-x-auto rounded-lg border border-slate-200">
+                        <div className="my-4 overflow-x-auto rounded-lg border border-border">
                             <table className="w-full border-collapse text-sm">
                                 {children}
                             </table>
@@ -98,20 +98,20 @@ export function MarkdownBlock({
                     ),
 
                     th: ({ children }) => (
-                        <th className="border-b border-slate-200 bg-slate-100 px-4 py-2 text-left font-semibold">
+                        <th className="border-b border-border bg-primary-soft/60 px-4 py-2 text-left font-semibold text-text">
                             {children}
                         </th>
                     ),
 
                     td: ({ children }) => (
-                        <td className="border-b border-slate-200 px-4 py-2">
+                        <td className="border-b border-border px-4 py-2 text-text">
                             {children}
                         </td>
                     ),
 
                     // Code block container (also resets inline styles for fences without a language)
                     pre: ({ children }) => (
-                        <pre className="my-5 overflow-x-auto rounded-lg border border-slate-700/50 bg-slate-900 p-4 text-sm leading-6 text-slate-100 [&>code]:block [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-slate-100">
+                        <pre className="my-5 overflow-x-auto rounded-lg border border-border bg-surface p-4 text-sm leading-6 text-text [&>code]:block [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-text">
                             {children}
                         </pre>
                     ),
@@ -119,14 +119,14 @@ export function MarkdownBlock({
                     // Inline code (block code is overridden by pre above)
                     code: ({ children, className }) => (
                         <code
-                            className={`rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-sm text-slate-800 ${className ?? ""}`}
+                            className={`rounded bg-primary-soft px-1.5 py-0.5 font-mono text-sm text-primary ${className ?? ""}`}
                         >
                             {children}
                         </code>
                     ),
 
                     hr: () => (
-                        <hr className="my-6 border-slate-200" />
+                        <hr className="my-6 border-border" />
                     ),
 
                     a: ({ children, href }) => (
@@ -134,7 +134,7 @@ export function MarkdownBlock({
                             href={href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-blue-600 underline underline-offset-2 hover:text-blue-700"
+                            className="text-primary underline underline-offset-2 hover:opacity-80"
                         >
                             {children}
                         </a>

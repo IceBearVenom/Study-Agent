@@ -3,7 +3,7 @@ import re
 import sys
 from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.pool import NullPool
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
@@ -65,4 +65,9 @@ def open_material_db(folder: str):
     # NullPool closes the file after use, so Windows lets us rename or delete it
     engine = create_engine(f"sqlite:///{path / f'{folder}.db'}", poolclass=NullPool)
     MaterialModelBase.metadata.create_all(engine)
+    # Lightweight migration for existing subject DBs created before deadline existed
+    with engine.begin() as conn:
+        cols = {row[1] for row in conn.execute(text("PRAGMA table_info(assignments)"))}
+        if cols and "deadline" not in cols:
+            conn.execute(text("ALTER TABLE assignments ADD COLUMN deadline DATETIME"))
     return sessionmaker(bind=engine)()

@@ -1,28 +1,86 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import {
-  House, Settings,
-  ChevronDown, PanelLeftClose, PanelLeftOpen, LibraryBig,
-  GraduationCap, ClipboardCheck,
+  House,
+  Settings,
+  ChevronDown,
+  LibraryBig,
+  ClipboardCheck,
 } from "lucide-react";
+import icon from "../assets/icon.svg";
+
 import { useSubjects } from "../hooks/useSubjects";
+import { cn } from "../utils/cn";
+
+function ScrollingSubjectName({ text }: { text: string }) {
+  const containerRef = useRef<HTMLSpanElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [overflow, setOverflow] = useState(0);
+
+  useEffect(() => {
+    const measure = () => {
+      const container = containerRef.current;
+      const inner = textRef.current;
+      if (!container || !inner) return;
+      const diff = Math.ceil(inner.scrollWidth - container.clientWidth);
+      setOverflow(diff > 2 ? diff : 0);
+    };
+
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [text]);
+
+  const marqueeStyle: CSSProperties | undefined =
+    overflow > 0
+      ? ({
+          "--marquee-offset": `-${overflow}px`,
+          "--marquee-duration": `${Math.max(4.5, overflow / 16 + 2.5).toFixed(1)}s`,
+        } as CSSProperties)
+      : undefined;
+
+  return (
+    <span
+      ref={containerRef}
+      className="block w-full overflow-hidden whitespace-nowrap"
+    >
+      <span
+        ref={textRef}
+        style={marqueeStyle}
+        className={cn(
+          "inline-block text-[11px] font-medium leading-tight",
+          overflow > 0
+            ? "animate-subject-marquee pr-1 group-hover:[animation-play-state:paused]"
+            : "w-full text-center"
+        )}
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
 
 export default function Navbar() {
-  const [collapsed, setCollapsed] = useState(false);
   const { pathname } = useLocation();
   const inSubjects = pathname.startsWith("/subjects");
   const [subjectsOpen, setSubjectsOpen] = useState(inSubjects);
   const { subjects } = useSubjects();
 
   const link = (active: boolean) =>
-    `flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-      collapsed ? "justify-center" : ""
-    } ${active ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-100"}`;
+    cn(
+      "flex w-full flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+      active
+        ? "bg-primary text-primary-foreground"
+        : "text-muted hover:bg-primary-soft hover:text-text"
+    );
 
   const subLink = ({ isActive }: { isActive: boolean }) =>
-    `block rounded-md px-3 py-2 hover:bg-slate-100 ${
-      isActive ? "bg-indigo-50 text-indigo-700" : ""
-    }`;
+    cn(
+      "group block w-full rounded-md px-1.5 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+      isActive
+        ? "bg-primary-soft text-primary"
+        : "text-muted hover:bg-primary-soft/60 hover:text-text"
+    );
 
   const item = (to: string, label: string, Icon: typeof House) => (
     <NavLink
@@ -30,64 +88,69 @@ export default function Navbar() {
       end
       className={({ isActive }) => link(isActive)}
       aria-label={label}
-      title={collapsed ? label : undefined}
+      title={label}
     >
       <Icon size={20} className="shrink-0" />
-      {!collapsed && <span>{label}</span>}
+      <span className="w-full break-words text-[11px] font-medium leading-tight line-clamp-2">
+        {label}
+      </span>
     </NavLink>
   );
 
   return (
-    <header
-      className={`sticky top-0 flex h-screen shrink-0 flex-col border-r border-slate-200 bg-white transition-[width] duration-200 motion-reduce:transition-none ${
-        collapsed ? "w-16" : "w-60"
-      }`}
-    >
-      <div className={`flex items-center p-3 ${collapsed ? "justify-center" : "justify-between"}`}>
-        {!collapsed && (
-          <Link to="/" className="flex items-center gap-2 px-1 font-bold">
-            <GraduationCap size={20} /> Study Agent
-          </Link>
-        )}
-        <button
-          onClick={() => setCollapsed((c) => !c)}
-          aria-label={collapsed ? "Expand sidebar" : "Minimize sidebar"}
-          aria-expanded={!collapsed}
-          className="rounded-md p-2 text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-500"
+    <header className="sticky top-0 flex h-screen w-24 shrink-0 flex-col border-r border-border bg-surface">
+      <div className="flex items-center justify-center border-b border-border px-2 py-3">
+        <Link
+          to="/"
+          className="flex flex-col items-center text-center font-bold text-text"
+          title="Study Agent"
         >
-          {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
-        </button>
+          <img className="dark:brightness-0 dark:invert" sizes="22" src={icon} alt="study-agent-icon" />
+          <span className="text-[10px] leading-tight tracking-tight">
+            Study Agent
+          </span>
+        </Link>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 pb-3">
+      <nav className="flex flex-1 flex-col gap-1.5 overflow-y-auto px-2 py-3">
         {item("/", "Home", House)}
 
-        {/* Label opens the Subjects page, chevron toggles the list */}
-        <div className="flex items-center gap-1">
+        {/* Subjects link + compact toggle for scrolling subject dropdown */}
+        <div className="flex flex-col items-center gap-1">
           {item("/subjects", "Subjects", LibraryBig)}
-          {!collapsed && (
-            <button
-              type="button"
-              onClick={() => setSubjectsOpen((o) => !o)}
-              aria-expanded={subjectsOpen}
-              aria-label="Toggle subject list"
-              className="shrink-0 rounded-md p-2 text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-500"
-            >
-              <ChevronDown size={16} className={subjectsOpen ? "rotate-180" : ""} />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setSubjectsOpen((o) => !o)}
+            aria-expanded={subjectsOpen}
+            aria-label="Toggle subject list"
+            title={subjectsOpen ? "Hide subjects" : "Show subjects"}
+            className="flex w-full cursor-pointer items-center justify-center rounded-md py-0.5 text-muted transition-colors hover:bg-primary-soft hover:text-text focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <ChevronDown
+              size={14}
+              className={cn(
+                "transition-transform duration-150",
+                subjectsOpen && "rotate-180"
+              )}
+            />
+          </button>
         </div>
 
-        {!collapsed && subjectsOpen && (
-          <ul className="ml-5 space-y-1 border-l border-slate-200 pl-2">
+        {subjectsOpen && (
+          <ul className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-border bg-bg/70 p-1">
             {subjects.length === 0 && (
-              <li className="px-3 py-2 text-xs text-slate-500">No subjects yet</li>
+              <li className="px-1 py-2 text-center text-[10px] text-muted">
+                No subjects
+              </li>
             )}
             {subjects.map((s) => (
               <li key={s.id}>
-                <NavLink to={`/subjects/${s.id}`} className={subLink}>
-                  <span className="block truncate text-sm font-medium">{s.name}</span>
-                  <span className="block text-xs text-slate-500">{s.credit} credit</span>
+                <NavLink
+                  to={`/subjects/${s.id}`}
+                  className={subLink}
+                  title={`${s.name} (${s.credit} credit)`}
+                >
+                  <ScrollingSubjectName text={s.name} />
                 </NavLink>
               </li>
             ))}

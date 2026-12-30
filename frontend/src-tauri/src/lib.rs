@@ -16,6 +16,40 @@ const BACKEND_PORT: u16 = 8000;
 
 struct BackendProcess(Mutex<Option<Child>>);
 
+impl BackendProcess {
+    fn stop(&self) {
+        if let Ok(mut guard) = self.0.lock() {
+            if let Some(mut child) = guard.take() {
+                kill_process_tree(&mut child);
+            }
+        }
+    }
+}
+
+impl Drop for BackendProcess {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+fn kill_process_tree(child: &mut Child) {
+    let pid = child.id();
+
+    // On Windows, PyInstaller --onefile spawns a child Python process under the
+    // bootloader; `taskkill /T /F` kills the entire process tree immediately.
+    #[cfg(target_os = "windows")]
+    {
+        let mut kill_cmd = Command::new("taskkill");
+        kill_cmd
+            .args(["/PID", &pid.to_string(), "/T", "/F"])
+            .creation_flags(CREATE_NO_WINDOW);
+        let _ = kill_cmd.status();
+    }
+
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 fn is_backend_listening() -> bool {
     let addr = SocketAddr::from(([127, 0, 0, 1], BACKEND_PORT));
     TcpStream::connect_timeout(&addr, Duration::from_millis(150)).is_ok()
@@ -60,7 +94,8 @@ fn spawn_backend(data_dir: Option<PathBuf>) -> Option<Child> {
     let exe = find_backend_executable()?;
     let mut cmd = Command::new(&exe);
     cmd.env("STUDY_AGENT_HOST", "127.0.0.1")
-        .env("STUDY_AGENT_PORT", BACKEND_PORT.to_string());
+        .env("STUDY_AGENT_PORT", BACKEND_PORT.to_string())
+        .env("STUDY_AGENT_PARENT_PID", std::process::id().to_string());
 
     if let Some(dir) = data_dir {
         let _ = std::fs::create_dir_all(&dir);
@@ -106,16 +141,12 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building Study Agent");
 
-    app.run(|app_handle, event| {
-        if let RunEvent::Exit = event {
+    app.run(|app_handle, event| match event {
+        RunEvent::ExitRequested { .. } | RunEvent::Exit => {
             if let Some(state) = app_handle.try_state::<BackendProcess>() {
-                if let Ok(mut guard) = state.0.lock() {
-                    if let Some(mut child) = guard.take() {
-                        let _ = child.kill();
-                        let _ = child.wait();
-                    }
-                }
+                state.stop();
             }
         }
+        _ => {}
     });
 }
